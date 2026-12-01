@@ -241,7 +241,10 @@ export default function HomeScreen() {
                 token: discarded.token,
                 onUndo: () => {
                   void repos.runs.restore(discarded.id).then(async (ok) => {
-                    if (ok) await repos.runs.setReportState(discarded.id, discarded.reportState)
+                    if (ok) {
+                      await repos.runs.setReportState(discarded.id, discarded.reportState)
+                      await repos.runs.setNibblState(discarded.id, discarded.nibblState)
+                    }
                     setDiscarded(null)
                     void reload()
                   })

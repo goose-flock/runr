@@ -8,19 +8,33 @@
 import { Linking } from 'react-native'
 import type { Repos } from '../data/repo'
 import { flockLinkNative } from './flockLinkNative'
-import { createFlockLinkTransport, withFallback } from './flockLinkTransport'
+import { createFlockLinkTransport, NIBBL_PACKAGE, withFallback } from './flockLinkTransport'
 import { reprDeepLink } from './reprReport'
-import { nullTransport, sendRunNow, type ReportOutcome, type ReprTransport } from './outboxCore'
+import { nullTransport, reportPending as reportPendingRepr, reportPendingNibbl, sendRunNow, type ReportOutcome, type ReprTransport } from './outboxCore'
 
-export { nullTransport, reportPending, sendRunNow, type ReportOutcome, type ReprTransport, type TransportResult } from './outboxCore'
+export { nullTransport, reportPendingNibbl, sendRunNow, type ReportOutcome, type ReprTransport, type TransportResult } from './outboxCore'
 
 /** `@goose/flock-link` when the module is on the phone (Android build), else null. */
 const flockLinkTransport = createFlockLinkTransport(flockLinkNative)
+
+/** The same module aimed at Nibbl. Flock-link only: there is no deep-link fallback for Nibbl. */
+const nibblFlockLinkTransport = createFlockLinkTransport(flockLinkNative, NIBBL_PACKAGE)
 
 /** The transport the app uses on its own (start, Done, foreground): flock-link, which stores the event in Repr's inbox while Repr is closed.
  *  Without the module (web, tests) nothing can be delivered silently and every run stays `pending`. */
 export function getTransport(): ReprTransport {
   return flockLinkTransport ?? nullTransport
+}
+
+export function getNibblTransport(): ReprTransport {
+  return nibblFlockLinkTransport ?? nullTransport
+}
+
+/** Both report passes, Repr first, then Nibbl. Each has its own state, so one failing never holds the other. */
+export async function reportPending(repos: Repos, transport: ReprTransport, now: number): Promise<ReportOutcome> {
+  const repr = await reportPendingRepr(repos, transport, now)
+  const nibbl = await reportPendingNibbl(repos, getNibblTransport(), now)
+  return { sent: repr.sent + nibbl.sent, stillPending: repr.stillPending + nibbl.stillPending }
 }
 
 /** The deep link `repr://runr/report?e=`: used only on an explicit "Send to Repr" tap, when flock-link cannot deliver (or is absent). It opens

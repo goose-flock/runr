@@ -4,7 +4,8 @@
 import { describe, expect, it } from 'vitest'
 import type { RunCompletedEvent } from '@goose/flock-events'
 import { finishedFixture, setup } from '../data/__tests__/helpers'
-import { createFlockLinkTransport, eventJson, MAX_EVENT_BYTES, REPR_PACKAGE, withFallback, type FlockLinkSender } from './flockLinkTransport'
+import { MAX_EVENT_BYTES } from '@goose/flock-events'
+import { createFlockLinkTransport, eventJson, REPR_PACKAGE, withFallback, type FlockLinkSender } from './flockLinkTransport'
 import { nullTransport, reportPending, sendRunNow, type ReprTransport, type TransportResult } from './outboxCore'
 
 const recorder = (result: TransportResult | (() => Promise<TransportResult>)) => {

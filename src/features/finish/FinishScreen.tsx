@@ -41,6 +41,7 @@ export default function FinishScreen({ runId }: { runId: string }) {
   const [run, setRun] = useState<Run | null | undefined>(undefined)
   const [units, setUnits] = useState<Units>('km')
   const [reporting, setReporting] = useState(true)
+  const [reportingNibbl, setReportingNibbl] = useState(true)
   const [privacyOn, setPrivacyOn] = useState(true)
   const [record, setRecord] = useState<string | null>(null)
   const [reprMessage, setReprMessage] = useState<string | null>(null)
@@ -53,6 +54,7 @@ export default function FinishScreen({ runId }: { runId: string }) {
     setRun(r)
     setUnits(s.units)
     setReporting(s.reportToRepr)
+    setReportingNibbl(s.reportToNibbl)
     setPrivacyOn(s.privacyZoneM > 0)
     setShoes(shoeList)
     if (r && r.source === 'recorded' && r.distanceM > 0) {
@@ -96,9 +98,11 @@ export default function FinishScreen({ runId }: { runId: string }) {
   }
   const discard = async () => {
     const prev = run.reportState
+    const prevNibbl = run.nibblState
     await repos.runs.setReportState(run.id, 'none')
+    await repos.runs.setNibblState(run.id, 'none')
     await repos.runs.remove(run.id)
-    setDiscarded(run.id, prev)
+    setDiscarded(run.id, prev, prevNibbl)
     router.replace('/')
   }
   const saveName = async (name: string) => {
@@ -113,7 +117,7 @@ export default function FinishScreen({ runId }: { runId: string }) {
     await load()
   }
   const saveDistance = async (m: number) => {
-    await addTimedDistance(repos, run, m, reporting)
+    await addTimedDistance(repos, run, m, reporting, reportingNibbl)
     setSheet(null)
     await load()
   }

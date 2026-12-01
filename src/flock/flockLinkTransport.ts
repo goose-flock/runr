@@ -6,29 +6,26 @@
  * flockLinkNative.native.ts, the only file that imports the package). `send` calls Repr's provider `content://com.repr.app.flocklink`
  * and Repr stores the event while it is closed: nothing opens, nothing is shown.
  */
-import type { RunCompletedEvent } from '@goose/flock-events'
+import { eventBytes, FLOCK_PACKAGES, MAX_EVENT_BYTES, type RunCompletedEvent } from '@goose/flock-events'
 import type { ReprTransport, TransportResult } from './outboxCore'
 
 /** Repr's application id: the receiver (its provider authority is `${REPR_PACKAGE}.flocklink`). */
-export const REPR_PACKAGE = 'com.repr.app'
+export const REPR_PACKAGE = FLOCK_PACKAGES.repr
 
-/** The provider refuses an event over 64 KB; one over that goes without its splits instead of waiting forever. */
-export const MAX_EVENT_BYTES = 64 * 1024
+/** Nibbl's application id: the second receiver of the same event. */
+export const NIBBL_PACKAGE = FLOCK_PACKAGES.nibbl
 
 /** The part of `FlockLinkNative` this transport uses. */
 export interface FlockLinkSender {
   send(packageName: string, eventJson: string): Promise<'delivered' | 'not_installed' | 'rejected'>
 }
 
-const byteLength = (s: string): number => new TextEncoder().encode(s).length
-
-/** The event as JSON, smaller than the provider's limit when it can be (splits dropped); null when it cannot be. */
+/** The event as JSON, smaller than the kit's MAX_EVENT_BYTES (the provider's limit) when it can be (splits dropped); null when it cannot be. */
 export function eventJson(event: RunCompletedEvent): string | null {
   try {
-    const full = JSON.stringify(event)
-    if (byteLength(full) <= MAX_EVENT_BYTES) return full
-    const lean = JSON.stringify({ ...event, run: { ...event.run, splits: [] } })
-    return byteLength(lean) <= MAX_EVENT_BYTES ? lean : null
+    if (eventBytes(event) <= MAX_EVENT_BYTES) return JSON.stringify(event)
+    const lean = { ...event, run: { ...event.run, splits: [] } }
+    return eventBytes(lean) <= MAX_EVENT_BYTES ? JSON.stringify(lean) : null
   } catch {
     return null
   }

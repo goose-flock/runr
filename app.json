@@ -80,7 +80,8 @@
         "@goose/flock-link",
         {
           "sendTo": [
-            "com.repr.app"
+            "com.repr.app",
+            "eu.gooseapps.flock.nibbl"
           ]
         }
       ],

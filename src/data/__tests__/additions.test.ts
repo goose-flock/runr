@@ -12,10 +12,10 @@ import { finishedFixture, setup } from './helpers'
 import type { RunPlan } from '@goose/flock-events'
 
 describe('migration 3: local_kv', () => {
-  it('a fresh database has local_kv and user_version 3', async () => {
+  it('a fresh database has local_kv', async () => {
     const { db } = await setup()
-    expect(LATEST_VERSION).toBe(3)
-    expect((await db.get<{ user_version: number }>('PRAGMA user_version'))?.user_version).toBe(3)
+    expect(LATEST_VERSION).toBeGreaterThanOrEqual(3)
+    expect((await db.get<{ user_version: number }>('PRAGMA user_version'))?.user_version).toBe(LATEST_VERSION)
     const cols = (await db.all<{ name: string }>('PRAGMA table_info(local_kv)')).map((c) => c.name)
     expect(cols).toEqual(['id', 'value'])
   })
@@ -25,7 +25,7 @@ describe('migration 3: local_kv', () => {
     expect(await migrateWith(db, MIGRATIONS.slice(0, 2))).toBe(2)
     expect(await db.all("SELECT name FROM sqlite_master WHERE name='local_kv'")).toHaveLength(0)
     await db.run("INSERT INTO setting (id, value, updated_at) VALUES ('units', '\"mi\"', 5)")
-    expect(await migrateWith(db, MIGRATIONS)).toBe(3)
+    expect(await migrateWith(db, MIGRATIONS)).toBe(LATEST_VERSION)
     expect(await db.all("SELECT name FROM sqlite_master WHERE name='local_kv'")).toHaveLength(1)
     expect(await db.get<{ value: string }>("SELECT value FROM setting WHERE id='units'")).toEqual({ value: '"mi"' })
   })
@@ -165,5 +165,27 @@ describe('settings defaults', () => {
     await repos.settings.set('privacyZoneM', 0)
     expect(await repos.settings.get('cueMode')).toBe('time5')
     expect(await repos.settings.get('privacyZoneM')).toBe(0)
+  })
+})
+
+describe('migration 4: run.nibbl_state', () => {
+  it('a fresh database has the column and the partial index, and a new run defaults to none', async () => {
+    const { db, repos } = await setup()
+    expect(LATEST_VERSION).toBe(4)
+    const cols = (await db.all<{ name: string }>('PRAGMA table_info(run)')).map((c) => c.name)
+    expect(cols).toContain('nibbl_state')
+    const idx = await db.get<{ sql: string }>("SELECT sql FROM sqlite_master WHERE name='run_nibbl'")
+    expect(idx?.sql).toContain("WHERE nibbl_state = 'pending'")
+    const run = await repos.runs.createManual({ startedAt: 1, distanceM: 1000, movingMs: 300_000 })
+    expect(run.nibblState).toBe('none')
+  })
+
+  it('a version 3 database migrates to 4: existing runs stay none, so nothing old floods Nibbl', async () => {
+    const db = await openNodeMemoryDb()
+    expect(await migrateWith(db, MIGRATIONS.slice(0, 3))).toBe(3)
+    await db.run("INSERT INTO run (id, name, source, started_at, ended_at, elapsed_ms, moving_ms, distance_m, summary, splits, report_state, updated_at) VALUES ('r1', NULL, 'recorded', 1, 2, 1, 1, 1000, '{}', '[]', 'pending', 5)")
+    expect(await migrateWith(db, MIGRATIONS)).toBe(4)
+    expect(await db.get<{ nibbl_state: string }>("SELECT nibbl_state FROM run WHERE id='r1'")).toEqual({ nibbl_state: 'none' })
+    expect(await db.get<{ report_state: string }>("SELECT report_state FROM run WHERE id='r1'")).toEqual({ report_state: 'pending' })
   })
 })

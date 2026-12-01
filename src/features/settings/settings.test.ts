@@ -31,7 +31,7 @@ describe('settings through the repo', () => {
   it('every option of You and Voice is a valid setting value, and the defaults match the spec', async () => {
     const { repos } = await setup()
     expect(await repos.settings.all()).toEqual(DEFAULT_SETTINGS)
-    expect(DEFAULT_SETTINGS).toMatchObject({ units: 'km', autoPause: true, cueMode: 'km', keepScreenOn: false, privacyZoneM: 200, weightKg: null, reportToRepr: true })
+    expect(DEFAULT_SETTINGS).toMatchObject({ units: 'km', autoPause: true, cueMode: 'km', keepScreenOn: false, privacyZoneM: 200, weightKg: null, reportToRepr: true, reportToNibbl: true })
     for (const o of CUE_OPTIONS) {
       await repos.settings.set('cueMode', o.value)
       expect(await repos.settings.get('cueMode')).toBe(o.value)

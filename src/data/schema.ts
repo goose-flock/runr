@@ -114,6 +114,15 @@ CREATE TABLE local_kv (
 );
 `,
   },
+  {
+    version: 4,
+    name: 'run_nibbl_state',
+    // The second report target: Nibbl (food), next to Repr. Existing runs stay 'none', so nothing old floods Nibbl.
+    sql: `
+ALTER TABLE run ADD COLUMN nibbl_state TEXT NOT NULL DEFAULT 'none'; -- none | pending | sent  (report to Nibbl)
+CREATE INDEX run_nibbl ON run(nibbl_state) WHERE nibbl_state = 'pending';
+`,
+  },
 ]
 
 export const LATEST_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version

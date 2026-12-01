@@ -20,6 +20,8 @@ export interface Settings {
   maxHeartRate: number | null
   /** Send finished runs to Repr when it is installed. */
   reportToRepr: boolean
+  /** Send finished runs to Nibbl when it is installed. */
+  reportToNibbl: boolean
   /** Target pace alert tolerance, fraction of target. */
   paceAlertTolerance: number
 }
@@ -34,6 +36,7 @@ export const DEFAULT_SETTINGS: Settings = {
   weightKg: null,
   maxHeartRate: null,
   reportToRepr: true,
+  reportToNibbl: true,
   paceAlertTolerance: 0.1,
 }
 
