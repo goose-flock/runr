@@ -53,9 +53,9 @@ describe('app icon sets', () => {
     expect(app.android.package).toBe('eu.gooseapps.flock.runr')
   })
 
-  it('the splash is black with the clay foreground at 200 dp', () => {
+  it('the splash is black with the cutout foreground at 200 dp', () => {
     const splash = (app.plugins as unknown[]).find((p) => Array.isArray(p) && p[0] === 'expo-splash-screen') as [string, Record<string, unknown>]
-    expect(splash[1]).toMatchObject({ backgroundColor: '#000000', image: './assets/icons/clay/foreground.png', imageWidth: 200 })
+    expect(splash[1]).toMatchObject({ backgroundColor: '#000000', image: './assets/icons/cutout/foreground.png', imageWidth: 200 })
   })
 
   it('the run card and the recording service use ic_stat_flock', () => {

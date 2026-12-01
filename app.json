@@ -34,7 +34,7 @@
         "expo-splash-screen",
         {
           "backgroundColor": "#000000",
-          "image": "./assets/icons/clay/foreground.png",
+          "image": "./assets/icons/cutout/foreground.png",
           "imageWidth": 200,
           "resizeMode": "contain"
         }
@@ -48,7 +48,7 @@
             {
               "id": "clay",
               "label": "Clay",
-              "foreground": "./assets/icons/clay/foreground.png",
+              "foreground": "./assets/icons/cutout/foreground.png",
               "background": "./assets/icons/clay/background.png",
               "full": "./assets/icons/clay/full.png",
               "monochrome": "./assets/icons/cutout/monochrome.png"
