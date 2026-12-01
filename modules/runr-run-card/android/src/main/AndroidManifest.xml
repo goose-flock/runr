@@ -1,0 +1,9 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <!-- The CPU stays awake between fixes while a run records with the screen off; released when the card is hidden. -->
+  <uses-permission android:name="android.permission.WAKE_LOCK" />
+
+  <application>
+    <!-- Pause, Resume and Lap on the card: a tap is queued with its time and drained by the location task, so it works with the app closed. Never exported. -->
+    <receiver android:name="expo.modules.runrruncard.RunrCardActionReceiver" android:exported="false" />
+  </application>
+</manifest>
