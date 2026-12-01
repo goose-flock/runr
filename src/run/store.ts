@@ -92,6 +92,7 @@ export interface RunConfig {
   paceTolerance: number
   weightKg: number | null
   reportToRepr: boolean
+  reportToNibbl: boolean
   autoPause: boolean
   splitDistanceM: number
   /** `dev.cpuWakeLock`, default on. */
@@ -105,6 +106,7 @@ const DEFAULT_CONFIG: RunConfig = {
   paceTolerance: 0.1,
   weightKg: null,
   reportToRepr: true,
+  reportToNibbl: true,
   autoPause: true,
   splitDistanceM: 1000,
   cpuWake: true,
@@ -310,6 +312,7 @@ class RunCore {
       paceTolerance: s.paceAlertTolerance,
       weightKg: s.weightKg,
       reportToRepr: s.reportToRepr,
+      reportToNibbl: s.reportToNibbl,
       autoPause: s.autoPause,
       splitDistanceM: s.units === 'mi' ? MILES : 1000,
       cpuWake,
@@ -863,6 +866,7 @@ class RunCore {
       programDayId: meta.programDayId ?? null,
       shoeId: meta.shoeId ?? null,
       reportState: this.cfg.reportToRepr ? 'pending' : 'none',
+      nibblState: this.cfg.reportToNibbl ? 'pending' : 'none',
     })
     await this.clearUsedPlan(repos, meta)
     await repos.local.set('ui.welcomeSeen', true)

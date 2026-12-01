@@ -40,6 +40,8 @@ export interface RunRow {
   rpe?: number
   programDayId?: string
   reportState: ReportState
+  /** The same states for the report to Nibbl, independent of Repr's. */
+  nibblState: ReportState
   reportedAt?: number
   updatedAt: number
 }
@@ -65,6 +67,8 @@ export interface NewRun {
   plan?: RunPlan | null
   /** Default: 'pending' for recorded runs (report back to Repr), 'none' for everything else. */
   reportState?: ReportState
+  /** Default: 'none'. The recorder passes 'pending' when "Send runs to Nibbl" is on. */
+  nibblState?: ReportState
 }
 
 export interface ManualRunInput {
@@ -81,12 +85,13 @@ export interface ManualRunInput {
   programDayId?: string | null
   elevationGainM?: number
   reportState?: ReportState
+  nibblState?: ReportState
 }
 
 export type RunPatch = Partial<Pick<NewRun, 'name' | 'shoeId' | 'notes' | 'feel' | 'rpe' | 'programDayId' | 'plan'>>
 
 const LIGHT = `id,name,source,started_at,ended_at,elapsed_ms,moving_ms,distance_m,avg_pace_s_km,elevation_gain_m,elevation_loss_m,
-  calories_kcal,avg_hr,sample_count,shoe_id,notes,feel,rpe,program_day_id,report_state,reported_at,updated_at`
+  calories_kcal,avg_hr,sample_count,shoe_id,notes,feel,rpe,program_day_id,report_state,nibbl_state,reported_at,updated_at`
 
 function mapRow(r: Row): RunRow {
   return {
@@ -110,6 +115,7 @@ function mapRow(r: Row): RunRow {
     rpe: nn(r.rpe as number | null),
     programDayId: nn(r.program_day_id as string | null),
     reportState: r.report_state as ReportState,
+    nibblState: r.nibbl_state as ReportState,
     reportedAt: nn(r.reported_at as number | null),
     updatedAt: r.updated_at as number,
   }
@@ -197,6 +203,7 @@ export function createRunRepo(db: Db, opts?: RepoOptions) {
         program_day_id: input.programDayId ?? null,
         plan: input.plan ? toJson(input.plan) : null,
         report_state: input.reportState ?? (source === 'recorded' ? 'pending' : 'none'),
+        nibbl_state: input.nibblState ?? 'none',
         reported_at: null,
       })
       return { run: (await get(id))!, created: true }
@@ -214,6 +221,7 @@ export function createRunRepo(db: Db, opts?: RepoOptions) {
         rpe: m.rpe,
         programDayId: m.programDayId,
         reportState: m.reportState ?? 'none',
+        nibblState: m.nibblState ?? 'none',
       })
       return r.run
     },
@@ -336,6 +344,16 @@ export function createRunRepo(db: Db, opts?: RepoOptions) {
 
     async setReportState(id: string, state: ReportState): Promise<void> {
       await db.run('UPDATE run SET report_state=?, reported_at=?, updated_at=? WHERE id=? AND deleted=0', [state, state === 'sent' ? ctx.now() : null, ctx.now(), id])
+    },
+
+    // ── report to Nibbl ────────────────────────────────────────────────────
+    async pendingNibbl(limit = 20): Promise<RunRow[]> {
+      const rows = await db.all(`SELECT ${LIGHT} FROM run WHERE deleted=0 AND nibbl_state='pending' ORDER BY started_at LIMIT ?`, [limit])
+      return rows.map(mapRow)
+    },
+
+    async setNibblState(id: string, state: ReportState): Promise<void> {
+      await db.run('UPDATE run SET nibbl_state=?, updated_at=? WHERE id=? AND deleted=0', [state, ctx.now(), id])
     },
   }
   return repo

@@ -198,6 +198,9 @@ export function YouScreen() {
         <Row label="Send runs to Repr" hint="Each finished run goes to Repr on this phone, with no account. Nothing goes over the internet.">
           <Cells options={ON_OFF} value={onOff(s.reportToRepr)} onChange={(v) => void change('reportToRepr', v === 'on')} columns={2} height={48} accessibilityLabel="Send runs to Repr" />
         </Row>
+        <Row label="Send runs to Nibbl" hint="Each finished run goes to Nibbl on this phone, so your food target can grow on training days. Nothing goes over the internet.">
+          <Cells options={ON_OFF} value={onOff(s.reportToNibbl)} onChange={(v) => void change('reportToNibbl', v === 'on')} columns={2} height={48} accessibilityLabel="Send runs to Nibbl" />
+        </Row>
       </Section>
 
       <Section title="You">

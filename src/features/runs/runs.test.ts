@@ -20,6 +20,7 @@ const row = (over: Partial<RunRow>): RunRow => ({
   avgPaceSecPerKm: 410,
   hasTrack: true,
   reportState: 'pending',
+  nibblState: 'none',
   updatedAt: 0,
   ...over,
 })

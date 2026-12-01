@@ -1,4 +1,4 @@
-# Flock events: Runr to Repr
+# Flock events: Runr to Repr and Nibbl
 
 Runs are part of a Repr program: Runr does the run and reports back. This is the contract. The types, the validators and the `?e=` codec live in `@goose/flock-events`; Runr keeps the
 builders. Code: `src/flock/reprReport.ts` (the event), `src/flock/outbox.ts` and `outboxCore.ts` (sending),
@@ -8,7 +8,7 @@ Two events, one in each direction:
 
 | Event | Direction | Section |
 | --- | --- | --- |
-| `runr.run.completed` v1 | Runr to Repr | below |
+| `runr.run.completed` v1 | Runr to Repr and to Nibbl | below |
 | `repr.run.planned` v1 | Repr to Runr | "The plan from Repr" |
 
 ## The envelope
@@ -19,8 +19,8 @@ is epoch ms when the sender built it. There is no `sentAt`.
 
 ## `runr.run.completed` (version 1)
 
-Sent once per saved run when the runner has Repr enabled (setting `reportToRepr`, default on). One event per run,
-safe to send again.
+Sent once per saved run to each receiver the runner has enabled: Repr (setting `reportToRepr`, default on) and Nibbl (setting
+`reportToNibbl`, default on). It is the same event for both. One event per run, safe to send again.
 
 ```jsonc
 {
@@ -182,6 +182,24 @@ A run is never sent automatically by the deep link: switching apps behind the ru
 drops the splits when an ultra's event is over the 8 KB link limit (Repr's session needs none of them). Debug-signed builds
 have no Play certificate, so flock-link's one-time "Accept runs from this build?" appears in Repr on the first report;
 that is expected.
+
+## Nibbl as a second receiver
+
+Nibbl (food) takes the same `runr.run.completed` event so its calorie target can grow on training days. It has its own state and its
+own setting, and never waits for Repr.
+
+- **State.** `run.nibbl_state` (migration 4): `none` → `pending` → `sent`, next to `report_state`. Existing runs stay `none`, so
+  nothing old reaches Nibbl. A recorded run is saved `pending` for Nibbl when "Send runs to Nibbl" is on.
+- **Setting.** `reportToNibbl`, default on, shown in You as "Send runs to Nibbl" under "Send runs to Repr". With it off, pending
+  Nibbl runs stay pending and nothing is sent.
+- **Pass.** `reportPendingNibbl` (`src/flock/outboxCore.ts`) runs with the Repr pass, on start, on Done and when the app comes to the
+  front, under the same lock. Repr delivered and Nibbl not installed (or the other way round) are independent.
+- **Transport.** flock-link only: `send('eu.gooseapps.flock.nibbl', event)`. There is no deep link for Nibbl. The package ids come
+  from `FLOCK_PACKAGES` and the size limit is the kit's `MAX_EVENT_BYTES`.
+- **The 3-day rule.** A pending Nibbl run whose `startedAt` is more than 3 days old becomes `none` without being sent: Nibbl
+  ignores old runs. Repr has no such rule.
+- **Trust.** Debug-signed builds have no Play certificate, so Nibbl shows its one-time "Accept training from this Runr?" sheet on
+  the first run it receives.
 
 ## Not decided here
 
