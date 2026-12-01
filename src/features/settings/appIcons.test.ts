@@ -4,18 +4,19 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { ICON_NOTE, ICON_SETS, iconLabel } from './iconSets'
+import { DEFAULT_ICON_SET, ICON_NOTE, ICON_SETS, iconLabel } from './iconSets'
 
 const root = join(__dirname, '..', '..', '..')
 const app = JSON.parse(readFileSync(join(root, 'app.json'), 'utf8')).expo
 const entry = (app.plugins as unknown[]).find((p) => Array.isArray(p) && p[0] === '@goose/app-icons') as [string, { sets: Record<string, string | boolean>[]; notificationIcon: string }]
 
 describe('app icon sets', () => {
-  it('app.json configures the same sets as the picker, clay first and the only default', () => {
+  it('app.json configures the same sets as the picker, clay first, cutout the only default', () => {
     expect(entry).toBeTruthy()
     const sets = entry[1].sets
     expect(sets.map((s) => [s.id, s.label])).toEqual(ICON_SETS.map((s) => [s.id, s.label]))
-    expect(sets.filter((s) => s.default).map((s) => s.id)).toEqual(['clay'])
+    expect(sets.filter((s) => s.default).map((s) => s.id)).toEqual(['cutout'])
+    expect(DEFAULT_ICON_SET).toBe('cutout')
   })
 
   it('every configured image exists, and the themed and notification icons are the cutout silhouette for every set', () => {
@@ -41,8 +42,8 @@ describe('app icon sets', () => {
 
   it('iconLabel names a set and reads an unknown id as the default', () => {
     expect(iconLabel('cutout')).toBe('Cutout')
-    expect(iconLabel('')).toBe('Clay')
-    expect(iconLabel('nope')).toBe('Clay')
+    expect(iconLabel('')).toBe('Cutout')
+    expect(iconLabel('nope')).toBe('Cutout')
   })
 
   it('the picker note is the one flock line, and the launcher label is Runr', () => {
@@ -52,9 +53,9 @@ describe('app icon sets', () => {
     expect(app.android.package).toBe('eu.gooseapps.flock.runr')
   })
 
-  it('the splash is black with the clay foreground at 200 dp', () => {
+  it('the splash is black with the cutout foreground at 200 dp', () => {
     const splash = (app.plugins as unknown[]).find((p) => Array.isArray(p) && p[0] === 'expo-splash-screen') as [string, Record<string, unknown>]
-    expect(splash[1]).toMatchObject({ backgroundColor: '#000000', image: './assets/icons/clay/foreground.png', imageWidth: 200 })
+    expect(splash[1]).toMatchObject({ backgroundColor: '#000000', image: './assets/icons/cutout/foreground.png', imageWidth: 200 })
   })
 
   it('the run card and the recording service use ic_stat_flock', () => {
