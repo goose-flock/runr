@@ -9,7 +9,7 @@ import { fromJson, toJson } from './base'
  * UI choices, dev switches. Keys are namespaced `plan.*`, `run.*`, `ui.*`, `dev.*`; values are JSON.
  *
  * Keys: `plan.pending`, `run.timed`, `ui.hero.intervals|distance|time|free`, `ui.lastTarget`, `ui.welcomeSeen`,
- * `ui.batteryCardSeen`, `ui.batteryCardDue`, `dev.cpuWakeLock`.
+ * `flock.look` (black|paper|phone), `ui.batteryCardSeen`, `ui.batteryCardDue`, `dev.cpuWakeLock`.
  */
 export function createLocalRepo(db: Db) {
   return {

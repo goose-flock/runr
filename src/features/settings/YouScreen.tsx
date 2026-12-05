@@ -10,26 +10,18 @@ import { Body, Cells, ChevronRight, FlockAbout, Label, Mark, Pill, Screen, Sheet
 import { fontFamily } from '@goose/tokens'
 import { useDb, useRepos } from '../../app/_db'
 import { DEFAULT_SETTINGS, type Settings } from '../../data/repo/settings'
+import { nibblInstalled, reprInstalled } from '../../flock/installed'
+import { usualPaceRange } from '../target/presets'
 import { deviceTzOffsetMin } from '../../lib/format'
 import { shareFile } from '../../lib/share'
 import { card } from '../../run/card'
 import { isSamsung, openBatterySettings } from '../../run/battery'
 import { backupFileName, buildBackup } from '../add/backup'
-import {
-  confirmMatches,
-  cueModeLabel,
-  DELETE_PHRASE,
-  deleteAllRuns,
-  LICENCES,
-  ON_OFF,
-  onOff,
-  parseWeight,
-  PRIVACY_OPTIONS,
-  UNIT_OPTIONS,
-  weightHint,
-} from './logic'
+import { confirmMatches, cueModeLabel, DELETE_PHRASE, deleteAllRuns, LICENCES, ON_OFF, onOff, parseWeight, PRIVACY_OPTIONS, UNIT_OPTIONS, weightHint } from './logic'
 import { WordHeadline } from '../ready/parts'
 import { iconLabel } from './iconSets'
+import { LOOK_KEY, LOOK_OPTIONS, parseLook, type Look } from '../../theme/look'
+import { applyLook } from '../../theme/applyLook'
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   const { palette } = useTheme()
@@ -95,12 +87,19 @@ export function YouScreen() {
   const [dev, setDev] = useState(false)
   const [cpuLock, setCpuLock] = useState(true)
   const [busy, setBusy] = useState<'backup' | 'delete' | null>(null)
+  const [look, setLook] = useState<Look>('black')
   const [icon, setIconId] = useState<string>(() => getIcon())
+  // Pace alerts need a pace to hold you to: the switch shows once your runs give a usual pace.
+  const [hasPace, setHasPace] = useState(false)
+  const hasRepr = reprInstalled()
+  const hasNibbl = nibblInstalled()
 
   const load = useCallback(async () => {
     const all = await repos.settings.all()
     setS(all)
     setWeight(all.weightKg === null ? '' : String(all.weightKg))
+    const rows = await repos.runs.list({ limit: 10 })
+    setHasPace(usualPaceRange(rows.map((r) => r.avgPaceSecPerKm)) !== null)
   }, [repos])
 
   useFocusEffect(
@@ -110,7 +109,18 @@ export function YouScreen() {
     }, [load]),
   )
   useEffect(() => {
-    void repos.local.get<boolean>('dev.cpuWakeLock', true).then(setCpuLock).catch(() => {})
+    void repos.local.get<unknown>(LOOK_KEY, null).then((v) => setLook(parseLook(v))).catch(() => {})
+  }, [repos])
+  const chooseLook = (v: Look) => {
+    setLook(v)
+    applyLook(v)
+    void repos.local.set(LOOK_KEY, v).catch(() => {})
+  }
+  useEffect(() => {
+    void repos.local
+      .get<boolean>('dev.cpuWakeLock', true)
+      .then(setCpuLock)
+      .catch(() => {})
   }, [repos])
 
   const change = async <K extends keyof Settings>(key: K, value: Settings[K]) => {
@@ -175,32 +185,56 @@ export function YouScreen() {
         <Row label="Auto-pause" hint="Stops the clock when you stop, and starts it when you move.">
           <Cells options={ON_OFF} value={onOff(s.autoPause)} onChange={(v) => void change('autoPause', v === 'on')} columns={2} height={48} accessibilityLabel="Auto-pause" />
         </Row>
-        <LinkRow label="Voice" value={cueModeLabel(s.cueMode)} hint="What Runr says, written out." onPress={() => router.push('/voice')} />
-        <Row label="Pace alerts" hint="Speaks when you drift outside a planned pace. Only with a plan or a target that has one.">
-          <Cells options={ON_OFF} value={onOff(s.cuePaceAlerts)} onChange={(v) => void change('cuePaceAlerts', v === 'on')} columns={2} height={48} accessibilityLabel="Pace alerts" />
-        </Row>
+        <LinkRow label="Voice" value={cueModeLabel(s.cueMode)} hint="Choose what Runr says aloud." onPress={() => router.push('/voice')} />
+        {hasPace ? (
+          <Row label="Pace alerts" hint="Speaks when you drift outside the pace you set on a target.">
+            <Cells options={ON_OFF} value={onOff(s.cuePaceAlerts)} onChange={(v) => void change('cuePaceAlerts', v === 'on')} columns={2} height={48} accessibilityLabel="Pace alerts" />
+          </Row>
+        ) : null}
         <Row label="Keep screen on while running" hint="Off is best: Runr records with the screen off and saves battery.">
-          <Cells options={ON_OFF} value={onOff(s.keepScreenOn)} onChange={(v) => void change('keepScreenOn', v === 'on')} columns={2} height={48} accessibilityLabel="Keep the screen on while running" />
+          <Cells
+            options={ON_OFF}
+            value={onOff(s.keepScreenOn)}
+            onChange={(v) => void change('keepScreenOn', v === 'on')}
+            columns={2}
+            height={48}
+            accessibilityLabel="Keep the screen on while running"
+          />
         </Row>
       </Section>
 
-      {isIconSwitchingSupported ? (
-        <Section title="Appearance">
-          <LinkRow label="App icon" value={iconLabel(icon)} onPress={() => router.push('/app-icon' as never)} />
-        </Section>
-      ) : null}
+      <Section title="Appearance">
+        <Row label="Look" hint="Black is true black. Paper is off-white. Like phone follows your phone's light or dark.">
+          <Cells options={LOOK_OPTIONS} value={look} onChange={(v) => chooseLook(v as Look)} columns={3} height={48} accessibilityLabel="Look" />
+        </Row>
+        {isIconSwitchingSupported ? <LinkRow label="App icon" value={iconLabel(icon)} onPress={() => router.push('/app-icon' as never)} /> : null}
+      </Section>
 
       <Section title="Privacy">
         <Body tone="ink2">Runr records on this phone and sends nothing over the internet.</Body>
         <Row label="Privacy zone" hint="Hides the start and end of every line you see or share.">
-          <Cells options={PRIVACY_OPTIONS} value={String(s.privacyZoneM)} onChange={(v) => void change('privacyZoneM', v === '0' ? 0 : 200)} columns={2} height={48} accessibilityLabel="Privacy zone" />
+          <Cells
+            options={PRIVACY_OPTIONS}
+            value={String(s.privacyZoneM)}
+            onChange={(v) => void change('privacyZoneM', v === '0' ? 0 : 200)}
+            columns={2}
+            height={48}
+            accessibilityLabel="Privacy zone"
+          />
         </Row>
-        <Row label="Send runs to Repr" hint="Each finished run goes to Repr on this phone, with no account. Nothing goes over the internet.">
-          <Cells options={ON_OFF} value={onOff(s.reportToRepr)} onChange={(v) => void change('reportToRepr', v === 'on')} columns={2} height={48} accessibilityLabel="Send runs to Repr" />
-        </Row>
-        <Row label="Send runs to Nibbl" hint="Each finished run goes to Nibbl on this phone, so your food target can grow on training days. Nothing goes over the internet.">
-          <Cells options={ON_OFF} value={onOff(s.reportToNibbl)} onChange={(v) => void change('reportToNibbl', v === 'on')} columns={2} height={48} accessibilityLabel="Send runs to Nibbl" />
-        </Row>
+        {hasRepr ? (
+          <Row label="Send runs to Repr" hint="Repr is the Flock's training coach. Each finished run goes to it on this phone, with no account. Nothing goes over the internet.">
+            <Cells options={ON_OFF} value={onOff(s.reportToRepr)} onChange={(v) => void change('reportToRepr', v === 'on')} columns={2} height={48} accessibilityLabel="Send runs to Repr" />
+          </Row>
+        ) : null}
+        {hasNibbl ? (
+          <Row
+            label="Send runs to Nibbl"
+            hint="Nibbl is the Flock's food app. Each finished run goes to it on this phone, so your food target can grow on training days. Nothing goes over the internet."
+          >
+            <Cells options={ON_OFF} value={onOff(s.reportToNibbl)} onChange={(v) => void change('reportToNibbl', v === 'on')} columns={2} height={48} accessibilityLabel="Send runs to Nibbl" />
+          </Row>
+        ) : null}
       </Section>
 
       <Section title="You">
@@ -253,7 +287,13 @@ export function YouScreen() {
                   setTyped('')
                 }}
               />
-              <Pill label={busy === 'delete' ? 'Deleting' : 'Delete all runs'} height={44} inverted={confirmMatches(typed)} onPress={confirmMatches(typed) && !busy ? () => void doDelete() : undefined} style={confirmMatches(typed) ? undefined : { opacity: 0.4 }} />
+              <Pill
+                label={busy === 'delete' ? 'Deleting' : 'Delete all runs'}
+                height={44}
+                inverted={confirmMatches(typed)}
+                onPress={confirmMatches(typed) && !busy ? () => void doDelete() : undefined}
+                style={confirmMatches(typed) ? undefined : { opacity: 0.4 }}
+              />
             </View>
           </View>
         ) : (
@@ -289,7 +329,7 @@ export function YouScreen() {
       {/* About is always the last section of You, the same block in every app. A long press on it toggles the developer rows. */}
       <Section title="About">
         <Pressable onLongPress={() => setDev((d) => !d)} delayLongPress={1200} accessible={false}>
-          <FlockAbout app="runr" version={version} />
+          <FlockAbout app="runr" version={version} hasAccount={false} />
         </Pressable>
       </Section>
 
@@ -301,7 +341,7 @@ export function YouScreen() {
         {android ? (
           <>
             <Body size="secondary" tone="ink3" style={{ marginTop: 12 }}>
-              {card.isIgnoringBatteryOptimizations() ? 'Right now Runr is allowed to run in the background.' : "Right now the phone may put Runr to sleep. Open the settings and change it."}
+              {card.isIgnoringBatteryOptimizations() ? 'Right now Runr is allowed to run in the background.' : 'Right now the phone may put Runr to sleep. Open the settings and change it.'}
             </Body>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: 20 }}>
               <Pill label="Open battery settings" height={44} inverted onPress={() => void openBatterySettings().catch(() => setMessage("The battery settings couldn't be opened."))} />

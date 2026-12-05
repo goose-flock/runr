@@ -14,6 +14,7 @@ export function NumberField({
   unit,
   flex = 1,
   decimal = true,
+  onSubmit,
 }: {
   label: string
   value: string
@@ -22,6 +23,8 @@ export function NumberField({
   unit?: string
   flex?: number
   decimal?: boolean
+  /** The keyboard's check key: the sheet starts the run from it, so Start never has to be reached behind the keyboard. */
+  onSubmit?: () => void
 }) {
   const { palette } = useTheme()
   return (
@@ -32,6 +35,8 @@ export function NumberField({
         onChangeText={onChange}
         keyboardType={decimal ? 'decimal-pad' : 'number-pad'}
         placeholder={placeholder}
+        returnKeyType="done"
+        onSubmitEditing={onSubmit}
         placeholderTextColor={palette.ink3}
         accessibilityLabel={unit ? `${label} in ${unit}` : label}
         selectionColor={palette.ink}

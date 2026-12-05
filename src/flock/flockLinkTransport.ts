@@ -18,6 +18,8 @@ export const NIBBL_PACKAGE = FLOCK_PACKAGES.nibbl
 /** The part of `FlockLinkNative` this transport uses. */
 export interface FlockLinkSender {
   send(packageName: string, eventJson: string): Promise<'delivered' | 'not_installed' | 'rejected'>
+  /** Is this package on the phone and visible to Runr (the plugin's `sendTo`)? */
+  isInstalled?(packageName: string): boolean
 }
 
 /** The event as JSON, smaller than the kit's MAX_EVENT_BYTES (the provider's limit) when it can be (splits dropped); null when it cannot be. */

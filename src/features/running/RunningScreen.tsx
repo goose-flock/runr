@@ -31,6 +31,11 @@ export default function RunningScreen() {
   const [cueMode, setCueMode] = useState<CueMode>('km')
   const [keepOn, setKeepOn] = useState(false)
   const [backHint, setBackHint] = useState(false)
+  // One quiet line that answers a tap: "Hold to pause" after a short press on the bar, "Lap 2 marked" after Lap.
+  const [note, setNote] = useState<string | null>(null)
+  const [finishing, setFinishing] = useState(false)
+  const noteTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const touchAt = useRef(0)
   const leaving = useRef(false)
   const backTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
@@ -65,6 +70,7 @@ export default function RunningScreen() {
   useEffect(
     () => () => {
       if (backTimer.current) clearTimeout(backTimer.current)
+      if (noteTimer.current) clearTimeout(noteTimer.current)
     },
     [],
   )
@@ -75,6 +81,12 @@ export default function RunningScreen() {
     void activateKeepAwakeAsync(KEEP_AWAKE_TAG).catch(() => {})
     return () => void deactivateKeepAwake(KEEP_AWAKE_TAG).catch(() => {})
   }, [keepOn, active])
+
+  const say = useCallback((text: string) => {
+    setNote(text)
+    if (noteTimer.current) clearTimeout(noteTimer.current)
+    noteTimer.current = setTimeout(() => setNote(null), 2500)
+  }, [])
 
   const finish = useCallback(async () => {
     leaving.current = true
@@ -99,9 +111,14 @@ export default function RunningScreen() {
   }, [finishParam, snap.phase, finish])
 
   const v = runningView({ snap, units, cueMode, tzOffsetMin: deviceTzOffsetMin(), backHint })
+  const bodyText = note ?? v.body
+  const bodyTone = note ? 'ink' : v.bodyTone
+  const lapCount = snap.live?.lapCount ?? 0
 
   // The hold fires Pause at 600 ms and the same slab then becomes the one-tap Resume. The finger is still down: its release must not press the new slab.
-  // A key mounts a fresh Pressable for each action (the touch stays with the old one) and the guard drops the release of a touch that was down when the slab changed.
+  // The Slab is NOT keyed by action: unmounting the Pause slab while the finger is still on it left React Native's touch responder on a view that no longer exists,
+  // and the next tap (Resume, or Finish above it) was swallowed (seen on a device: the first tap after a hold-pause did nothing). The same Slab instance
+  // takes the release, and the guard drops the release of a touch that was down when the slab changed.
   const slabAction = v.slab?.action ?? null
   const [guard] = useState(() => new SlabTouchGuard())
   useEffect(() => {
@@ -125,8 +142,25 @@ export default function RunningScreen() {
   }
 
   const footer = v.slab ? (
-    <View onTouchStart={() => guard.touchStart()} onTouchEnd={() => setTimeout(() => guard.touchEnded(), 0)} onTouchCancel={() => setTimeout(() => guard.touchEnded(), 0)}>
-      <Slab key={v.slab.action} label={v.slab.label} figure={{ value: v.slab.figure }} holdMs={v.slab.holdMs} onPress={onSlab} />
+    <View
+      onTouchStart={() => {
+        touchAt.current = Date.now()
+        guard.touchStart()
+      }}
+      onTouchEnd={() => {
+        // A short press on the Pause bar did nothing: say why, once, where the eye already is.
+        if (v.slab?.action === 'pause' && Date.now() - touchAt.current < (v.slab.holdMs ?? 600)) say('Keep holding to pause.')
+        setTimeout(() => guard.touchEnded(), 0)
+      }}
+      onTouchCancel={() => setTimeout(() => guard.touchEnded(), 0)}
+    >
+      <Slab
+        label={v.slab.label}
+        figure={{ value: v.slab.figure }}
+        holdMs={v.slab.holdMs}
+        accessibilityLabel={v.slab.action === 'pause' ? 'Pause the run. Double tap to pause; sighted users hold the bar.' : undefined}
+        onPress={onSlab}
+      />
     </View>
   ) : (
     <View style={{ height: 0 }} />
@@ -141,15 +175,25 @@ export default function RunningScreen() {
         <Hero v={v} />
         <SmallFigures figs={v.small} onPromote={(h) => void controller.promoteHero(h)} />
         <View style={{ flex: 1 }} />
-        {v.body ? (
-          <Body tone={v.bodyTone} style={{ marginBottom: 16 }}>
-            {v.body}
+        {bodyText ? (
+          <Body tone={bodyTone} style={{ marginBottom: 16 }} accessibilityLiveRegion="polite">
+            {bodyText}
           </Body>
         ) : null}
         {v.pills.length ? (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, paddingBottom: 16 }}>
             {v.pills.map((p) => (
-              <PillFor key={p} pill={p} onFinish={() => void finish()} />
+              <PillFor
+                key={p}
+                pill={p}
+                finishing={finishing}
+                lapCount={lapCount}
+                onFinish={() => {
+                  setFinishing(true)
+                  void finish().finally(() => setFinishing(false))
+                }}
+                onLap={(n) => say(`Lap ${n} marked.`)}
+              />
             ))}
           </View>
         ) : null}
@@ -158,18 +202,27 @@ export default function RunningScreen() {
   )
 }
 
-function PillFor({ pill, onFinish }: { pill: RunningPill; onFinish: () => void }) {
+function PillFor({ pill, finishing, lapCount, onFinish, onLap }: { pill: RunningPill; finishing: boolean; lapCount: number; onFinish: () => void; onLap: (n: number) => void }) {
   switch (pill) {
     case 'lap':
-      return <Pill label="Lap" onPress={() => void controller.lap()} />
+      return (
+        <Pill
+          label={lapCount > 0 ? `Lap · ${lapCount}` : 'Lap'}
+          accessibilityLabel="Mark a lap"
+          onPress={() => {
+            void controller.lap()
+            onLap(lapCount + 1)
+          }}
+        />
+      )
     case 'skip':
       return <Pill label="Skip rep" onPress={() => void controller.skipRep()} />
     case 'mute':
-      return <Pill label="Mute voice" onPress={() => controller.mute(true)} />
+      return <Pill label="Voice on" accessibilityLabel="Voice is on. Tap to mute" onPress={() => controller.mute(true)} />
     case 'unmute':
-      return <Pill label="Voice on" onPress={() => controller.mute(false)} />
+      return <Pill label="Voice muted" accessibilityLabel="Voice is muted. Tap to turn it on" onPress={() => controller.mute(false)} />
     case 'finish':
-      return <Pill label="Finish run" onPress={onFinish} />
+      return <Pill label={finishing ? 'Finishing…' : 'Finish run'} onPress={finishing ? undefined : onFinish} />
     case 'pause':
       return <Pill label="Pause" onPress={() => void controller.pause()} />
     case 'hold_pause':
@@ -211,7 +264,13 @@ function SmallFigures({ figs, onPromote }: { figs: SmallFigure[]; onPromote: (h:
           <>
             <Label tone="ink3">{f.label}</Label>
             <View style={{ marginTop: 12 }}>
-              <Figure value={f.value} unit={f.unit} size="row" color={tone(f.tone)} />
+              {f.hint ? (
+                <Body tone="ink3" style={{ minHeight: 44, textAlignVertical: 'bottom' }}>
+                  {f.hint}
+                </Body>
+              ) : (
+                <Figure value={f.value} unit={f.unit} size="row" color={tone(f.tone)} />
+              )}
             </View>
           </>
         )

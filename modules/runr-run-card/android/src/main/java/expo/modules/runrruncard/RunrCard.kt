@@ -11,6 +11,8 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.os.PowerManager
 import android.os.SystemClock
 import android.view.View
@@ -51,6 +53,7 @@ object RunrCard {
   private const val CARD_BG = 0xFF0C0C0C.toInt()
   private const val INK = 0xFFF5F5F5.toInt()
   private const val INK2 = 0xFF9E9E9E.toInt()
+  private const val LAP_SHOWN_MS = 3000L
   private const val WAKE_TAG = "runr:run"
   private const val WAKE_MAX_MS = 12L * 60 * 60 * 1000
 
@@ -63,6 +66,8 @@ object RunrCard {
     var movingBaseAt: Long = 0,
     var distance: String = "",
     var pace: String = "",
+    var laps: Int = 0,
+    var lapShownUntil: Long = 0,
   )
 
   private var state: State? = null
@@ -86,6 +91,17 @@ object RunrCard {
     s.pace = pace
     s.text = text
     post(ctx)
+  }
+
+  /** A tap on the card's Lap: say "LAP MARKED" where the plan line is for three seconds, so the tap visibly did something (the lap itself is queued for JS). */
+  fun lapTapped(ctx: Context) {
+    val s = state ?: return
+    if (s.kind != "running") return
+    s.laps += 1
+    s.lapShownUntil = SystemClock.elapsedRealtime() + LAP_SHOWN_MS
+    post(ctx)
+    val app = ctx.applicationContext
+    Handler(Looper.getMainLooper()).postDelayed({ if (state === s) post(app) }, LAP_SHOWN_MS + 100)
   }
 
   fun hide(ctx: Context) {
@@ -210,7 +226,7 @@ object RunrCard {
   /** The clock is stopped in every state but running (paused by hand, auto-paused). */
   private fun frozen(s: State): Boolean = s.kind != "running"
 
-  private fun planOrState(s: State): String = when (s.kind) {
+  private fun planOrState(s: State): String = if (s.kind == "running" && SystemClock.elapsedRealtime() < s.lapShownUntil) "LAP MARKED" else when (s.kind) {
     "paused" -> "PAUSED"
     "auto" -> "AUTO-PAUSED"
     else -> s.planLine ?: "JUST RUN"

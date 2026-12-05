@@ -153,12 +153,15 @@ describe('gaps and pauses', () => {
   it('a pause (a new segment) breaks the line instead of joining across the stop', () => {
     const g = routeGeometry(track(11, 10, { seg: (i) => (i < 6 ? 0 : 1) }), { width: 100, height: 100, pad: 4, maxPoints: MAX_POINTS })
     expect(g.edges[5]).toBe('break')
-    const { solid } = routePaths(g)
+    const { solid, faint } = routePaths(g)
     expect(solid.match(/M/g)).toHaveLength(2)
+    // the stretch across the stop is drawn faint and dotted, so the line never looks broken
+    expect(faint.match(/M/g)).toHaveLength(1)
   })
 
   it('an unbroken run is one subpath', () => {
     const { solid } = routePaths(routeGeometry(t, { width: 100, height: 100, pad: 4, maxPoints: MAX_POINTS }))
     expect(solid.match(/M/g)).toHaveLength(1)
+    expect(routePaths(routeGeometry(t, { width: 100, height: 100, pad: 4, maxPoints: MAX_POINTS })).faint).toBe('')
   })
 })

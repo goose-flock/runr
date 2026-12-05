@@ -17,6 +17,7 @@ class RunrCardActionReceiver : BroadcastReceiver() {
       else -> return
     }
     RunrCardActions.push(context, type, System.currentTimeMillis())
+    if (type == "lap") RunrCard.lapTapped(context)
   }
 }
 

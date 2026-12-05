@@ -75,14 +75,16 @@ export function splitRows(splits: Split[], units: Units): SplitRow[] {
   const full = splits.filter((s) => !s.partial && s.paceSecPerKm)
   const paces = splits.map((s) => s.paceSecPerKm).filter((p): p is number => !!p && p > 0)
   const fastest = paces.length ? Math.min(...paces) : 0
+  const slowest = paces.length ? Math.max(...paces) : 0
   const fastestFull = full.length >= 2 ? Math.min(...full.map((s) => s.paceSecPerKm as number)) : 0
   return splits.map((s) => {
-    const speed = s.paceSecPerKm ? fastest / s.paceSecPerKm : 0.35
+    // Scaled between the slowest (0.35) and the fastest (1) row, so any faster row is visibly longer; all equal is full length.
+    const bar = !s.paceSecPerKm ? 0.35 : slowest - fastest < 1 ? 1 : 0.35 + (0.65 * (slowest - s.paceSecPerKm)) / (slowest - fastest)
     const unit = units === 'mi' ? METRES_PER_MILE : 1000
     return {
-      label: s.partial ? `${word} ${s.index} · ${(s.distanceM / unit).toFixed(2)}` : `${word} ${s.index}`,
+      label: s.partial ? `${word} ${s.index} · ${(s.distanceM / unit).toFixed(2)} ${units}` : `${word} ${s.index}`,
       pace: fmtPace(s.paceSecPerKm, units),
-      bar: Math.min(1, Math.max(0.35, speed)),
+      bar: Math.min(1, Math.max(0.35, bar)),
       fastest: !s.partial && fastestFull > 0 && s.paceSecPerKm === fastestFull,
       partial: s.partial,
     }

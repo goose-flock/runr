@@ -117,17 +117,18 @@ export interface SplitsModel {
 export function splitsModel(splits: readonly Split[], splitDistanceM: number): SplitsModel {
   const unit: Units = splitDistanceM > 1500 ? 'mi' : 'km'
   const full = splits.filter((s) => !s.partial && s.paceSecPerKm !== null)
-  const speeds = full.map((s) => 1 / (s.paceSecPerKm as number))
+  // The bars are scaled over every row with a pace, the partial last split included, so a faster row is always a longer bar.
+  const speeds = splits.filter((s) => s.paceSecPerKm !== null && s.paceSecPerKm > 0).map((s) => 1 / (s.paceSecPerKm as number))
   const lo = Math.min(...speeds)
   const hi = Math.max(...speeds)
   const bar = (pace: number | null): number => {
-    if (pace === null || !speeds.length) return 0.5
+    if (pace === null || pace <= 0 || !speeds.length) return 0.5
     if (hi - lo < 1e-9) return 0.8
     return Math.max(0.4, Math.min(1, 0.4 + (0.6 * (1 / pace - lo)) / (hi - lo)))
   }
   const fastestSplit = full.length >= 2 ? full.reduce((a, s) => ((s.paceSecPerKm as number) < (a.paceSecPerKm as number) ? s : a)) : null
   const rows = splits.map((s): SplitRow => ({
-    label: s.partial ? (s.distanceM / (unit === 'mi' ? METRES_PER_MILE : 1000)).toFixed(2) : String(s.index),
+    label: s.partial ? `${(s.distanceM / (unit === 'mi' ? METRES_PER_MILE : 1000)).toFixed(2)} ${unit}` : String(s.index),
     pace: fmtPace(s.paceSecPerKm, unit),
     bar: bar(s.paceSecPerKm),
     fastest: fastestSplit !== null && s === fastestSplit,

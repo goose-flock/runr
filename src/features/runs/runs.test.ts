@@ -84,39 +84,45 @@ describe('records row', () => {
     ...over,
   })
 
-  it('5 km, 10 km and longest, in that order, from runs.personalBests()', () => {
+  it('fastest 1 km, 5 km, 10 km and longest, in that order, from runs.personalBests()', () => {
     const cells = recordCells(pb(), NOW, 'km')!
-    expect(cells.map((c) => c.key)).toEqual(['5k', '10k', 'longest'])
-    expect(cells[0].figure).toEqual({ value: '30:12' })
-    expect(cells[1].figure).toEqual({ value: '1:03:40' })
-    expect(cells[2].figure).toEqual({ value: '16.12', unit: 'KM' })
-    expect(cells.map((c) => c.runId)).toEqual(['r5k', 'r10k', 'rlong'])
+    expect(cells.map((c) => c.key)).toEqual(['1k', '5k', '10k', 'longest'])
+    expect(cells[0].figure).toEqual({ value: '5:30' })
+    expect(cells[1].figure).toEqual({ value: '30:12' })
+    expect(cells[2].figure).toEqual({ value: '1:03:40' })
+    expect(cells[3].figure).toEqual({ value: '16.12', unit: 'KM' })
+    expect(cells.map((c) => c.runId)).toEqual(['r1k', 'r5k', 'r10k', 'rlong'])
+  })
+
+  it('a mile record is listed between 1 km and 5 km', () => {
+    const cells = recordCells(pb({ efforts: [{ distanceM: 1609.344, durationMs: 540_000, runId: 'rmi', startedAt: at(2026, 10, 2) }] }), NOW, 'km')!
+    expect(cells.map((c) => c.key)).toEqual(['1mi', 'longest'])
+    expect(cells[0].label).toBe('1 MI')
+    expect(cells[0].figure).toEqual({ value: '9:00' })
   })
 
   it('a record set in the last 7 days is NEW, an older one is not', () => {
     const cells = recordCells(pb(), NOW, 'km')!
-    expect(cells.map((c) => c.isNew)).toEqual([false, false, true])
-    expect(cells[2].label).toBe('LONGEST · NEW')
-    expect(cells[0].label).toBe('5 KM')
+    expect(cells.map((c) => c.isNew)).toEqual([false, false, false, true])
+    expect(cells[3].label).toBe('LONGEST · NEW')
+    expect(cells[1].label).toBe('5 KM')
   })
 
   it('exactly 7 days is still new, 8 days is not', () => {
-    const seven = recordCells(pb({ longest: { runId: 'r', distanceM: 12000, startedAt: NOW - 7 * 86_400_000 } }), NOW, 'km')!
-    expect(seven[2].isNew).toBe(true)
-    const eight = recordCells(pb({ longest: { runId: 'r', distanceM: 12000, startedAt: NOW - 8 * 86_400_000 } }), NOW, 'km')!
-    expect(eight[2].isNew).toBe(false)
+    expect(recordCells(pb({ longest: { runId: 'r', distanceM: 12000, startedAt: NOW - 7 * 86_400_000 } }), NOW, 'km')!.at(-1)!.isNew).toBe(true)
+    expect(recordCells(pb({ longest: { runId: 'r', distanceM: 12000, startedAt: NOW - 8 * 86_400_000 } }), NOW, 'km')!.at(-1)!.isNew).toBe(false)
   })
 
   it('the longest run is in the runner\'s unit', () => {
-    expect(recordCells(pb(), NOW, 'mi')![2].figure).toEqual({ value: '10.02', unit: 'MI' })
+    const cells = recordCells(pb(), NOW, 'mi')!
+    expect(cells[cells.length - 1].figure).toEqual({ value: '10.02', unit: 'MI' })
   })
 
-  it('absent until there is a record; a missing one is a dash', () => {
+  it('absent until there is a record; missing ones are left out, never a dash', () => {
     expect(recordCells({ efforts: [], longest: null }, NOW, 'km')).toBeNull()
     expect(recordCells({ efforts: [], longest: { runId: 'r', distanceM: 800, startedAt: NOW } }, NOW, 'km')).toBeNull()
     const some = recordCells(pb({ efforts: [] }), NOW, 'km')!
-    expect(some[0].figure).toBeNull()
-    expect(some[0].runId).toBeNull()
+    expect(some.map((c) => c.key)).toEqual(['longest'])
   })
 })
 

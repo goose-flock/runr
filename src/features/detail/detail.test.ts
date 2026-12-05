@@ -143,9 +143,14 @@ describe('splits', () => {
     expect(splitsModel([split(1, 400)], 1000).fastest).toBeNull()
   })
 
+  it('a faster partial split gets a longer bar than a slower full one', () => {
+    const m = splitsModel([split(1, 222), split(2, 209, { partial: true, distanceM: 580 })], 1000)
+    expect(m.rows[1].bar).toBeGreaterThan(m.rows[0].bar)
+  })
+
   it('the trailing partial split is labelled by its length and never the fastest', () => {
     const m = splitsModel([split(1, 400), split(2, 410), split(3, 300, { partial: true, distanceM: 120 })], 1000)
-    expect(m.rows[2].label).toBe('0.12')
+    expect(m.rows[2].label).toBe('0.12 km')
     expect(m.rows[2].partial).toBe(true)
     expect(m.fastest).toBe('Fastest · KM 1 · 6:40')
     expect(m.rows[2].fastest).toBe(false)

@@ -100,18 +100,21 @@ export function routeGeometry(track: readonly TrackPoint[], o: GeometryOptions):
 
 const r1 = (n: number) => Math.round(n * 10) / 10
 
-/** SVG path strings: one for the solid line (breaks start a new subpath), one for the dotted gaps. */
-export function routePaths(g: RouteGeometry): { solid: string; dotted: string } {
+/** SVG path strings: one for the solid line (breaks start a new subpath), one for the dotted gaps, one for the stretches between segments (a pause)
+ *  that the line does not claim, drawn faint and dotted so the line never looks broken. */
+export function routePaths(g: RouteGeometry): { solid: string; dotted: string; faint: string } {
   let solid = ''
   let dotted = ''
+  let faint = ''
   g.points.forEach((p, i) => {
     if (i === 0) return
     const a = g.points[i - 1]
     const e = g.edges[i - 1]
     if (e === 'line') solid += solid && lastEnd(solid) === `${r1(a.x)} ${r1(a.y)}` ? ` L${r1(p.x)} ${r1(p.y)}` : ` M${r1(a.x)} ${r1(a.y)} L${r1(p.x)} ${r1(p.y)}`
     else if (e === 'dotted') dotted += ` M${r1(a.x)} ${r1(a.y)} L${r1(p.x)} ${r1(p.y)}`
+    else faint += ` M${r1(a.x)} ${r1(a.y)} L${r1(p.x)} ${r1(p.y)}`
   })
-  return { solid: solid.trim(), dotted: dotted.trim() }
+  return { solid: solid.trim(), dotted: dotted.trim(), faint: faint.trim() }
 }
 
 function lastEnd(path: string): string {
