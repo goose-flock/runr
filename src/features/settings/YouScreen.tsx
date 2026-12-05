@@ -20,7 +20,8 @@ import { backupFileName, buildBackup } from '../add/backup'
 import { confirmMatches, cueModeLabel, DELETE_PHRASE, deleteAllRuns, LICENCES, ON_OFF, onOff, parseWeight, PRIVACY_OPTIONS, UNIT_OPTIONS, weightHint } from './logic'
 import { WordHeadline } from '../ready/parts'
 import { iconLabel } from './iconSets'
-import { applyLook, LOOK_KEY, LOOK_OPTIONS, parseLook, type Look } from '../../theme/look'
+import { LOOK_KEY, LOOK_OPTIONS, parseLook, type Look } from '../../theme/look'
+import { applyLook } from '../../theme/applyLook'
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   const { palette } = useTheme()

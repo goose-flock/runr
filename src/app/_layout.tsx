@@ -16,7 +16,8 @@ import { setAttached } from '@/run/attached'
 import { controller } from '@/run/controller'
 import { getTransport, reportPending } from '@/flock/outbox'
 import { applyContrast } from '@/theme/contrast'
-import { applyLook, LOOK_KEY, parseLook } from '@/theme/look'
+import { LOOK_KEY, parseLook } from '@/theme/look'
+import { applyLook } from '@/theme/applyLook'
 import { DataProvider, bootstrapData, type AppData } from './_db'
 
 // A link straight into a screen still has the tabs underneath, so Back goes somewhere.
