@@ -29,5 +29,5 @@ export function schemeForLook(look: Look): 'dark' | 'light' | null {
 }
 
 export function applyLook(look: Look): void {
-  Appearance.setColorScheme(schemeForLook(look))
+  Appearance.setColorScheme(schemeForLook(look) ?? 'unspecified')
 }
