@@ -114,7 +114,7 @@ describe('draft and presets', () => {
     expect(choiceWords({ kind: 'distance', distanceM: 7500 }, 'km')).toBe('7.5 km')
     expect(choiceWords({ kind: 'distance', distanceM: 8046.72 }, 'mi')).toBe('5 mi')
     expect(choiceWords({ kind: 'time', durationSec: 2700 }, 'km')).toBe('45 min')
-    expect(choiceWords({ kind: 'run_walk', reps: 8, runSec: 120, walkSec: 60 }, 'km')).toBe('Run 2 · walk 1 × 8')
+    expect(choiceWords({ kind: 'run_walk', reps: 8, runSec: 120, walkSec: 60 }, 'km')).toBe('8 × 2 + 1 min')
   })
 })
 

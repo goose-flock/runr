@@ -52,7 +52,7 @@ function Row({ row, units, tz, zoneM }: { row: RunRow; units: Units; tz: number;
         backgroundColor: pressed ? palette.hair2 : 'transparent',
       })}
     >
-      <View style={{ width: 64, height: 64, justifyContent: 'center' }}>
+      <View style={{ width: 72, height: 64, justifyContent: 'center', alignItems: 'center' }}>
         {thumbKind(row, zoneM) === 'line' ? <RouteLine runId={row.id} height={64} variant="thumb" /> : null}
       </View>
       <View style={{ flex: 1, gap: 6 }}>

@@ -15,11 +15,13 @@ import '@/run/headless'
 import { setAttached } from '@/run/attached'
 import { controller } from '@/run/controller'
 import { getTransport, reportPending } from '@/flock/outbox'
+import { applyContrast } from '@/theme/contrast'
 import { DataProvider, bootstrapData, type AppData } from './_db'
 
 // A link straight into a screen still has the tabs underneath, so Back goes somewhere.
 export const unstable_settings = { initialRouteName: '(tabs)' }
 
+applyContrast()
 void SplashScreen.preventAutoHideAsync().catch(() => {})
 
 /**

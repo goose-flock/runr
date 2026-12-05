@@ -46,6 +46,17 @@ const view = (s: RunSnapshot, o: { cueMode?: 'km' | 'time5' | 'alerts' | 'off'; 
 
 const T0 = Date.UTC(2026, 10, 21, 8, 49)
 
+describe('Running: no pace yet', () => {
+  it('says Getting pace instead of an empty dash while running with GPS', () => {
+    const v = view(snap({ live: live({ currentPaceSecPerKm: null }) }))
+    expect(v.small.find((f) => f.label === 'PACE')?.hint).toBe('Getting pace')
+  })
+  it('a pace, a pause or a time-only run has no such line', () => {
+    expect(view(snap()).small.find((f) => f.label === 'PACE')?.hint).toBeUndefined()
+    expect(view(snap({ phase: 'paused', live: live({ currentPaceSecPerKm: null }) })).small.find((f) => f.label === 'PACE')?.hint).toBeUndefined()
+  })
+})
+
 describe('Running: easy 5 km', () => {
   const v = view(snap())
   it('the status row: plan in Air with a live dot, GPS good', () => {

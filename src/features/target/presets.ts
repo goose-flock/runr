@@ -34,7 +34,7 @@ const num = (s: string): number => Number(s.replace(',', '.').trim())
 const pos = (n: number, max: number) => Number.isFinite(n) && n > 0 && n <= max
 
 export const runWalkKey = (p: { runMin: number; walkMin: number; reps: number }) => `${p.runMin}-${p.walkMin}-${p.reps}`
-export const runWalkLabel = (runMin: number, walkMin: number, reps: number) => `Run ${runMin} · walk ${walkMin} × ${reps}`
+export const runWalkLabel = (runMin: number, walkMin: number, reps: number) => `Run ${runMin} min · walk ${walkMin} min × ${reps}`
 
 export function defaultDraft(units: Units): Draft {
   return {
@@ -105,14 +105,15 @@ export function draftToChoice(d: Draft, units: Units): TargetChoice | null {
   return p ? { kind: 'run_walk', reps: p.reps, runSec: p.runMin * 60, walkSec: p.walkMin * 60 } : null
 }
 
-/** "8 km", "30 min", "Run 2 · walk 1 × 8": the choice in words, for the slab figure ("Start · 8 km"). */
+/** "8 km", "30 min", "8 × 2 + 1 min" (run 2, walk 1, eight times): the choice in words, for the slab figure ("Start · 8 km"). */
 export function choiceWords(c: TargetChoice, units: Units): string {
   if (c.kind === 'time') return `${Math.round(c.durationSec / 60)} min`
   if (c.kind === 'distance') {
     const v = c.distanceM / (units === 'mi' ? METRES_PER_MILE : 1000)
     return `${Number.isInteger(Math.round(v * 100) / 100) ? Math.round(v * 100) / 100 : trim2(v)} ${units}`
   }
-  return runWalkLabel(c.runSec / 60, c.walkSec / 60, c.reps)
+  // the slab figure is short so it keeps its size: "8 × 2 + 1 min" (run, then walk)
+  return `${c.reps} × ${trim2(c.runSec / 60)} + ${trim2(c.walkSec / 60)} min`
 }
 
 // ── the pace alert ─────────────────────────────────────────────────────────────
