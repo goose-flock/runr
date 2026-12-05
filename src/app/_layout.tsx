@@ -16,6 +16,7 @@ import { setAttached } from '@/run/attached'
 import { controller } from '@/run/controller'
 import { getTransport, reportPending } from '@/flock/outbox'
 import { applyContrast } from '@/theme/contrast'
+import { applyLook, LOOK_KEY, parseLook } from '@/theme/look'
 import { DataProvider, bootstrapData, type AppData } from './_db'
 
 // A link straight into a screen still has the tabs underneath, so Back goes somewhere.
@@ -39,7 +40,11 @@ export default function Layout() {
   useEffect(() => {
     let live = true
     bootstrapData()
-      .then((d) => live && setData(d))
+      .then(async (d) => {
+        // The Look is pinned before the first screen paints: Black unless the person chose another.
+        applyLook(parseLook(await d.repos.local.get<unknown>(LOOK_KEY, null).catch(() => null)))
+        if (live) setData(d)
+      })
       .catch((e) => live && setBootError(e instanceof Error ? e : new Error(String(e))))
     return () => {
       live = false

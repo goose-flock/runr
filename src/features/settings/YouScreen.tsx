@@ -20,6 +20,7 @@ import { backupFileName, buildBackup } from '../add/backup'
 import { confirmMatches, cueModeLabel, DELETE_PHRASE, deleteAllRuns, LICENCES, ON_OFF, onOff, parseWeight, PRIVACY_OPTIONS, UNIT_OPTIONS, weightHint } from './logic'
 import { WordHeadline } from '../ready/parts'
 import { iconLabel } from './iconSets'
+import { applyLook, LOOK_KEY, LOOK_OPTIONS, parseLook, type Look } from '../../theme/look'
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   const { palette } = useTheme()
@@ -85,6 +86,7 @@ export function YouScreen() {
   const [dev, setDev] = useState(false)
   const [cpuLock, setCpuLock] = useState(true)
   const [busy, setBusy] = useState<'backup' | 'delete' | null>(null)
+  const [look, setLook] = useState<Look>('black')
   const [icon, setIconId] = useState<string>(() => getIcon())
   // Pace alerts need a pace to hold you to: the switch shows once your runs give a usual pace.
   const [hasPace, setHasPace] = useState(false)
@@ -105,6 +107,14 @@ export function YouScreen() {
       setIconId(getIcon())
     }, [load]),
   )
+  useEffect(() => {
+    void repos.local.get<unknown>(LOOK_KEY, null).then((v) => setLook(parseLook(v))).catch(() => {})
+  }, [repos])
+  const chooseLook = (v: Look) => {
+    setLook(v)
+    applyLook(v)
+    void repos.local.set(LOOK_KEY, v).catch(() => {})
+  }
   useEffect(() => {
     void repos.local
       .get<boolean>('dev.cpuWakeLock', true)
@@ -192,11 +202,12 @@ export function YouScreen() {
         </Row>
       </Section>
 
-      {isIconSwitchingSupported ? (
-        <Section title="Appearance">
-          <LinkRow label="App icon" value={iconLabel(icon)} onPress={() => router.push('/app-icon' as never)} />
-        </Section>
-      ) : null}
+      <Section title="Appearance">
+        <Row label="Look" hint="Black is true black. Paper is off-white. Like phone follows your phone's light or dark.">
+          <Cells options={LOOK_OPTIONS} value={look} onChange={(v) => chooseLook(v as Look)} columns={3} height={48} accessibilityLabel="Look" />
+        </Row>
+        {isIconSwitchingSupported ? <LinkRow label="App icon" value={iconLabel(icon)} onPress={() => router.push('/app-icon' as never)} /> : null}
+      </Section>
 
       <Section title="Privacy">
         <Body tone="ink2">Runr records on this phone and sends nothing over the internet.</Body>
