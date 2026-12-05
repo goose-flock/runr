@@ -93,7 +93,7 @@ object RunrCard {
     post(ctx)
   }
 
-  /** A tap on the card's Lap: say "LAP N MARKED" where the plan line is for three seconds, so the tap visibly did something (the lap itself is queued for JS). */
+  /** A tap on the card's Lap: say "LAP MARKED" where the plan line is for three seconds, so the tap visibly did something (the lap itself is queued for JS). */
   fun lapTapped(ctx: Context) {
     val s = state ?: return
     if (s.kind != "running") return
@@ -226,7 +226,7 @@ object RunrCard {
   /** The clock is stopped in every state but running (paused by hand, auto-paused). */
   private fun frozen(s: State): Boolean = s.kind != "running"
 
-  private fun planOrState(s: State): String = if (s.kind == "running" && SystemClock.elapsedRealtime() < s.lapShownUntil) "LAP ${s.laps} MARKED" else when (s.kind) {
+  private fun planOrState(s: State): String = if (s.kind == "running" && SystemClock.elapsedRealtime() < s.lapShownUntil) "LAP MARKED" else when (s.kind) {
     "paused" -> "PAUSED"
     "auto" -> "AUTO-PAUSED"
     else -> s.planLine ?: "JUST RUN"
