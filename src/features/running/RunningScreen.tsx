@@ -116,7 +116,9 @@ export default function RunningScreen() {
   const lapCount = snap.live?.lapCount ?? 0
 
   // The hold fires Pause at 600 ms and the same slab then becomes the one-tap Resume. The finger is still down: its release must not press the new slab.
-  // A key mounts a fresh Pressable for each action (the touch stays with the old one) and the guard drops the release of a touch that was down when the slab changed.
+  // The Slab is NOT keyed by action: unmounting the Pause slab while the finger is still on it left React Native's touch responder on a view that no longer exists,
+  // and the next tap (Resume, or Finish above it) was swallowed (seen on a device: the first tap after a hold-pause did nothing). The same Slab instance
+  // takes the release, and the guard drops the release of a touch that was down when the slab changed.
   const slabAction = v.slab?.action ?? null
   const [guard] = useState(() => new SlabTouchGuard())
   useEffect(() => {
@@ -153,7 +155,6 @@ export default function RunningScreen() {
       onTouchCancel={() => setTimeout(() => guard.touchEnded(), 0)}
     >
       <Slab
-        key={v.slab.action}
         label={v.slab.label}
         figure={{ value: v.slab.figure }}
         holdMs={v.slab.holdMs}
