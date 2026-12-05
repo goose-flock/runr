@@ -31,6 +31,7 @@ import { advanceHomeLock, gpsLine, homePills, homeSlab, homeState, INITIAL_HOME_
 import { loadGuard, type LoadLine } from './loadGuard'
 import { FactRow, Hairline, HeaderRow, StatusLine, WarnPill, WordFigure } from './parts'
 import { ensureRunPermissions } from './startFlow'
+import { reprInstalled } from '../../flock/installed'
 
 const DAY = 86_400_000
 
@@ -343,7 +344,7 @@ function PlanView({ block }: { block: PlanBlock }) {
         <WordFigure text="Nothing planned." />
       </View>
       <Body tone="ink2" style={{ marginTop: 20 }}>
-        Run when you like. With a Repr program, your running days appear here with the reason for each.
+        {reprInstalled() ? 'Run when you like. Repr, the Flock’s training coach, puts your running days here with the reason for each.' : 'Run when you like.'}
       </Body>
     </View>
   )

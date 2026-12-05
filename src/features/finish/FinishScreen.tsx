@@ -13,6 +13,7 @@ import { fontFamily } from '@goose/tokens'
 import { useRepos } from '@/app/_db'
 import type { Feel, Run } from '../../data/repo'
 import type { ShoeUsage } from '../../data/repo/shoe'
+import { reprInstalled } from '../../flock/installed'
 import { getTapTransport, getTransport, reportPending, sendRunNow } from '../../flock/outbox'
 import { deviceTzOffsetMin, fmtClock, fmtDay, fmtDistance, fmtPace, fmtTimeOfDay, paceUnitLabel, unitsLabel, type Units } from '../../lib/format'
 import { CentredCells } from '../target/ChoiceCells'
@@ -87,8 +88,9 @@ export default function FinishScreen({ runId }: { runId: string }) {
 
   const timed = run.source === 'timed'
   const feel: Feel | null = run.feel ?? null
-  const row = reprRow(run)
-  const willReport = reporting && row !== null && row.kind !== 'sent'
+  const hasRepr = reprInstalled()
+  const row = hasRepr || run.reportState === 'sent' ? reprRow(run) : null
+  const willReport = hasRepr && reporting && row !== null && row.kind !== 'sent'
   const lines = nextTimeLines(feel, willReport)
 
   const setFeel = async (f: Feel) => {
@@ -125,7 +127,7 @@ export default function FinishScreen({ runId }: { runId: string }) {
   const sendToRepr = async () => {
     setReprMessage(null)
     const out = await sendRunNow(repos, run.id, getTapTransport(), Date.now())
-    if (out.sent === 0) setReprMessage("Repr didn't open. The run waits, and you can tap again.")
+    if (out.sent === 0) setReprMessage("Couldn't send it to Repr. The run waits, and you can tap again.")
     await load()
   }
 
@@ -257,7 +259,7 @@ function BelowTheFold({ run, units, shoeName, onShoe, reprMessage, onSendToRepr 
   const { palette } = useTheme()
   const rows = splitRows(run.splits, units)
   const s = run.summary
-  const repr = reprRow(run)
+  const repr = reprInstalled() || run.reportState === 'sent' ? reprRow(run) : null
   return (
     <View style={{ marginTop: 32 }}>
       {run.plan ? (

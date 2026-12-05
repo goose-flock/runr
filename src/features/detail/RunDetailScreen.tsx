@@ -23,6 +23,7 @@ import { TrimSheet } from '../trim/TrimSheet'
 import { trimRange } from '../trim/trim'
 import { FactRow } from './FactRow'
 import { FigureRow } from './FigureRow'
+import { reprInstalled } from '../../flock/installed'
 import { climbLine, effortRows, energyLine, exportFileName, gpsLine, lapRows, reprRow, shoeLine, sourceLine, splitSentence, splitsModel, terrainWord } from './logic'
 import { MenuRow, MenuSheet, RenameSheet, ShoeSheet } from './Sheets'
 import { WordHeadline, BackLink } from '../ready/parts'
@@ -93,7 +94,7 @@ export function RunDetailScreen() {
   const { run, track, shoes, units, zoneM } = ready
   const name = run.name?.trim() || defaultRunName(run.startedAt, tz)
   const shoe = shoes.find((x) => x.id === run.shoeId) ?? null
-  const repr = reprRow(run)
+  const repr = reprInstalled() || run.reportState === 'sent' ? reprRow(run) : null
   const src = sourceLine(run.source)
   const climb = climbLine(run.summary)
   const terrain = terrainWord(run.summary)
@@ -127,7 +128,7 @@ export function RunDetailScreen() {
   const sendToRepr = async () => {
     setMessage(null)
     const out = await sendRunNow(repos, run.id, getTapTransport(), Date.now())
-    if (out.sent === 0) setMessage("Repr didn't open. The run waits, and you can tap again.")
+    if (out.sent === 0) setMessage("Couldn't send it to Repr. The run waits, and you can tap again.")
     await load()
   }
 
@@ -210,7 +211,7 @@ export function RunDetailScreen() {
         {repr ? (
           <FactRow
             label="Repr"
-            value={repr.kind === 'sent' ? 'Sent to Repr' : repr.kind === 'waiting' ? 'Waiting for Repr' : undefined}
+            value={repr.kind === 'sent' ? 'Sent to Repr' : repr.kind === 'waiting' ? 'Not sent yet' : undefined}
             tone={repr.kind === 'sent' ? 'flock' : 'ink2'}
             right={repr.kind === 'sent' ? undefined : <Pill label="Send to Repr" height={44} onPress={() => void sendToRepr()} />}
           />
