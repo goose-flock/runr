@@ -99,11 +99,12 @@ export function RouteLine({ runId, track: trackProp, height, variant = 'full', e
   }
   if (!drawn.geo.points.length) return <View style={box} onLayout={onLayout} />
 
-  const { solid, dotted } = routePaths(drawn.geo)
+  const { solid, dotted, faint } = routePaths(drawn.geo)
   const stroke = thumb ? 1.5 : 2
   return (
     <View style={box} onLayout={onLayout} accessible accessibilityLabel="The route of this run, a plain line" importantForAccessibility="yes">
       <Svg width={w} height={height}>
+        {faint ? <Path d={faint} stroke={accentText} strokeOpacity={0.35} strokeWidth={stroke} fill="none" strokeLinecap="round" strokeDasharray="1 5" /> : null}
         {solid ? <Path d={solid} stroke={accentText} strokeWidth={stroke} fill="none" strokeLinecap="round" strokeLinejoin="round" /> : null}
         {dotted ? <Path d={dotted} stroke={accentText} strokeWidth={stroke} fill="none" strokeLinecap="round" strokeDasharray="1 5" /> : null}
       </Svg>

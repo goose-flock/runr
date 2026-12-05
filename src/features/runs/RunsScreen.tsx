@@ -129,7 +129,7 @@ export function RunsScreen() {
         label: c.label,
         accent: c.isNew,
         tone: c.isNew ? 'accent' : 'ink3',
-        onPress: c.runId ? () => router.push({ pathname: '/runs/[id]', params: { id: c.runId as string } }) : undefined,
+        onPress: () => router.push({ pathname: '/runs/[id]', params: { id: c.runId } }),
       }))
     : null
 
@@ -158,7 +158,11 @@ export function RunsScreen() {
           <Label tone="ink3" style={{ marginBottom: 12 }}>
             Records
           </Label>
-          <FigureRow cells={recordCellsUi} />
+          <View style={{ gap: 12 }}>
+            {Array.from({ length: Math.ceil(recordCellsUi.length / 3) }, (_, i) => (
+              <FigureRow key={i} cells={recordCellsUi.slice(i * 3, i * 3 + 3)} />
+            ))}
+          </View>
         </View>
       ) : null}
       <View style={{ height: recordCellsUi ? 20 : 4 }} />

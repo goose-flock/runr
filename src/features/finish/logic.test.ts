@@ -97,7 +97,7 @@ describe('splitRows', () => {
   })
   it('the partial split shows its distance and is never the fastest', () => {
     const rows = splitRows([sp(1, 412), sp(2, 420), sp(3, 300, true, 420)], 'km')
-    expect(rows[2].label).toBe('KM 3 · 0.42')
+    expect(rows[2].label).toBe('KM 3 · 0.42 km')
     expect(rows[2].partial).toBe(true)
     expect(rows[2].fastest).toBe(false)
     expect(rows[0].fastest).toBe(true)
