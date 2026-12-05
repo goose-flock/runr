@@ -6,9 +6,11 @@
  * (follows the phone's light/dark). Stored on this phone in local_kv under `flock.look`. The screens read the colour scheme, so the Look is
  * applied by pinning the app colour scheme (applyLook.ts); "phone" releases the pin.
  */
-export type Look = 'black' | 'paper' | 'phone'
-export const LOOK_KEY = 'flock.look'
-export const DEFAULT_LOOK: Look = 'black'
+import { DEFAULT_LOOK, LOOK_KEY, parseLook, resolveLook, type Look } from '@goose/tokens'
+
+// The type, the storage key and the parser are the kit's, shared by every Flock app.
+export { DEFAULT_LOOK, LOOK_KEY, parseLook }
+export type { Look }
 
 export const LOOK_OPTIONS = [
   { value: 'black', label: 'Black' },
@@ -16,12 +18,7 @@ export const LOOK_OPTIONS = [
   { value: 'phone', label: 'Like phone' },
 ] as const
 
-/** Anything stored that is not one of the three (never chosen, an old or damaged value) is Black. */
-export function parseLook(v: unknown): Look {
-  return v === 'black' || v === 'paper' || v === 'phone' ? v : DEFAULT_LOOK
-}
-
 /** The colour scheme a Look pins; null lets the phone decide. */
 export function schemeForLook(look: Look): 'dark' | 'light' | null {
-  return look === 'black' ? 'dark' : look === 'paper' ? 'light' : null
+  return look === 'phone' ? null : resolveLook(look, null)
 }

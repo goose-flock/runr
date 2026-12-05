@@ -329,7 +329,7 @@ export function YouScreen() {
       {/* About is always the last section of You, the same block in every app. A long press on it toggles the developer rows. */}
       <Section title="About">
         <Pressable onLongPress={() => setDev((d) => !d)} delayLongPress={1200} accessible={false}>
-          <FlockAbout app="runr" version={version} />
+          <FlockAbout app="runr" version={version} hasAccount={false} />
         </Pressable>
       </Section>
 
