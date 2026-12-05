@@ -2,7 +2,7 @@
 // Additional permission: see ADDITIONAL-PERMISSION.md
 
 import { useEffect, useMemo, useState } from 'react'
-import { Pressable, View } from 'react-native'
+import { Keyboard, Pressable, View } from 'react-native'
 import { Body, Figure, Label, Sheet, Stepper, Switch, useTheme } from '@goose/ui-native'
 import type { RunPlan } from '@goose/flock-events'
 import { useRepos } from '../../app/_db'
@@ -41,6 +41,9 @@ export interface TargetSheetProps {
   units: 'km' | 'mi'
   onStart(plan: RunPlan): void
 }
+
+/** The pace alert's starting range when there is no plan and no history to take it from: 6:00 to 6:30 per km. Both ends are stepped from there. */
+const DEFAULT_PACE_RANGE: PaceRange = [360, 390]
 
 const MODES = [
   { value: 'time', label: 'Time' },
@@ -97,7 +100,7 @@ export function TargetSheet({ visible, onClose, today, units, onStart }: TargetS
   const key = draft.choice[draft.mode]
 
   const start = () => {
-    if (!choice) return
+    if (!choice) return Keyboard.dismiss()
     void repos.local.set('ui.lastTarget', choice).catch(() => {})
     onStart(targetPlan(choice, todayPlan, alertOn && shown ? shown : null))
     onClose()
@@ -114,7 +117,14 @@ export function TargetSheet({ visible, onClose, today, units, onStart }: TargetS
 
   return (
     <Sheet visible={visible} onClose={onClose} scroll={false}>
-      <SheetBody slab={{ label: slabLabel, figure: { value: choice ? `Start · ${choiceWords(choice, units)}` : 'Start' }, onPress: choice ? start : undefined, accessibilityLabel: choice ? `Start, ${choiceWords(choice, units)}` : 'Start, enter a number first' }}>
+      <SheetBody
+        slab={{
+          label: slabLabel,
+          figure: { value: choice ? `Start · ${choiceWords(choice, units)}` : 'Start' },
+          onPress: choice ? start : undefined,
+          accessibilityLabel: choice ? `Start, ${choiceWords(choice, units)}` : 'Start, enter a number first',
+        }}
+      >
         <Label tone="ink">Set a target</Label>
         <View style={{ marginTop: 16 }}>
           <CentredCells options={MODES} value={draft.mode} onChange={(m) => set({ mode: m })} height={48} accessibilityLabel="Kind of target" />
@@ -125,13 +135,15 @@ export function TargetSheet({ visible, onClose, today, units, onStart }: TargetS
 
         {key === OTHER ? (
           <View style={{ flexDirection: 'row', gap: 12, marginTop: 16 }}>
-            {draft.mode === 'time' ? <NumberField label="Minutes" value={draft.timeMin} onChange={(v) => set({ timeMin: v })} placeholder="40" /> : null}
-            {draft.mode === 'distance' ? <NumberField label="Distance" unit={units.toUpperCase()} value={draft.distance} onChange={(v) => set({ distance: v })} placeholder="7" /> : null}
+            {draft.mode === 'time' ? <NumberField label="Minutes" value={draft.timeMin} onChange={(v) => set({ timeMin: v })} placeholder="40" onSubmit={start} /> : null}
+            {draft.mode === 'distance' ? (
+              <NumberField label="Distance" unit={units.toUpperCase()} value={draft.distance} onChange={(v) => set({ distance: v })} placeholder="7" onSubmit={start} />
+            ) : null}
             {draft.mode === 'run_walk' ? (
               <>
-                <NumberField label="Run" unit="min" value={draft.runMin} onChange={(v) => set({ runMin: v })} placeholder="3" />
-                <NumberField label="Walk" unit="min" value={draft.walkMin} onChange={(v) => set({ walkMin: v })} placeholder="1" />
-                <NumberField label="Repeats" value={draft.reps} onChange={(v) => set({ reps: v })} placeholder="8" decimal={false} />
+                <NumberField label="Run" unit="min" value={draft.runMin} onChange={(v) => set({ runMin: v })} placeholder="3" onSubmit={start} />
+                <NumberField label="Walk" unit="min" value={draft.walkMin} onChange={(v) => set({ walkMin: v })} placeholder="1" onSubmit={start} />
+                <NumberField label="Repeats" value={draft.reps} onChange={(v) => set({ reps: v })} placeholder="8" decimal={false} onSubmit={start} />
               </>
             ) : null}
           </View>
@@ -183,7 +195,22 @@ export function TargetSheet({ visible, onClose, today, units, onStart }: TargetS
               Runr tells you when you drift outside it.
             </Body>
           </View>
-        ) : null}
+        ) : (
+          <View style={{ marginTop: 20, borderTopWidth: 1, borderTopColor: palette.hair, paddingTop: 8 }}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Add a pace alert"
+              onPress={() => {
+                setRange(DEFAULT_PACE_RANGE)
+                setAlertOn(true)
+                setEditing(true)
+              }}
+              style={{ minHeight: 48, justifyContent: 'center' }}
+            >
+              <Label tone="ink2">Add a pace alert</Label>
+            </Pressable>
+          </View>
+        )}
       </SheetBody>
     </Sheet>
   )

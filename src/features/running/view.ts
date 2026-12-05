@@ -20,6 +20,8 @@ export interface SmallFigure {
   tone: ViewTone
   /** Tapping it makes it the hero (and runr remembers it); null for pace. */
   promote: HeroKind | null
+  /** Drawn in place of the figure, quietly: "Getting pace" while there is no pace yet. */
+  hint?: string
 }
 
 export type RunningPill = 'lap' | 'skip' | 'mute' | 'unmute' | 'finish' | 'hold_pause' | 'pause'
@@ -223,7 +225,10 @@ export function runningView(input: RunningViewInput): RunningView {
     tone: timed || gpsBad ? 'ink3' : dim,
     promote: timed ? null : 'distance',
   }
-  const paceFig: SmallFigure = { label: 'PACE', value: fmtPace(live?.currentPaceSecPerKm ?? null, units), unit: `/${u}`, tone: auto || gpsBad ? 'ink3' : dim, promote: null }
+  const pace = live?.currentPaceSecPerKm ?? null
+  const paceFig: SmallFigure = { label: 'PACE', value: fmtPace(pace, units), unit: `/${u}`, tone: auto || gpsBad ? 'ink3' : dim, promote: null }
+  // Running with GPS and no pace yet (the first minute, or faster than a pace can be read): say so instead of an empty dash.
+  if (running && !timed && !gpsBad && pace === null) paceFig.hint = 'Getting pace'
   const totalFig: SmallFigure = { label: 'TOTAL', value: fmtClock(moving), tone: dim, promote: 'time' }
   let small: SmallFigure[]
   if (timed) small = [distFig]

@@ -18,9 +18,10 @@ import { getTapTransport, getTransport, reportPending, sendRunNow } from '../../
 import { deviceTzOffsetMin, fmtClock, fmtDay, fmtDistance, fmtPace, fmtTimeOfDay, paceUnitLabel, unitsLabel, type Units } from '../../lib/format'
 import { CentredCells } from '../target/ChoiceCells'
 import { Hairline, FactRow, FigureCells, WordFigure } from '../ready/parts'
-import { reprRow } from '../detail/logic'
+import { energyLine, reprRow } from '../detail/logic'
 import { planPhrase } from '../ready/planTitle'
 import { RouteLine } from '../route/RouteLine'
+import { RenameSheet } from '../detail/Sheets'
 import { TrimSheet } from '../trim/TrimSheet'
 import { setDiscarded } from './discarded'
 import { nextTimeLines, parseDistance, pickRecord, splitRows, type Bests } from './logic'
@@ -136,7 +137,7 @@ export default function FinishScreen({ runId }: { runId: string }) {
   const hasLine = !timed && run.hasTrack
 
   return (
-    <Screen mode="theme" scroll footer={<Slab label="Saves the run" figure={{ value: 'Done' }} onPress={done} />}>
+    <Screen mode="theme" scroll foldFooter={false} style={{ paddingBottom: 24 }} footer={<Slab label="Saves the run" figure={{ value: 'Done' }} onPress={done} />}>
       <View style={{ paddingTop: 12, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', minHeight: 32 }}>
         <Label tone="ink">{`Finished · ${fmtTimeOfDay(run.endedAt, tz)}`}</Label>
         <Body size="secondary" tone="ink2">
@@ -218,7 +219,7 @@ export default function FinishScreen({ runId }: { runId: string }) {
 
       <BelowTheFold run={run} units={units} shoeName={shoe?.name ?? null} onShoe={() => setSheet('shoe')} reprMessage={reprMessage} onSendToRepr={() => void sendToRepr()} />
 
-      <RenameSheet visible={sheet === 'rename'} initial={run.name ?? ''} onClose={() => setSheet(null)} onSave={(n) => void saveName(n).then(() => setSheet(null))} />
+      <RenameSheet visible={sheet === 'rename'} name={run.name ?? ''} onClose={() => setSheet(null)} onSave={(n) => void saveName(n).then(() => setSheet(null))} />
       <ShoeSheet visible={sheet === 'shoe'} shoes={shoes} current={run.shoeId ?? null} onClose={() => setSheet(null)} onPick={(id) => void saveShoe(id)} />
       <DistanceSheet visible={sheet === 'distance'} units={units} onClose={() => setSheet(null)} onSave={(m) => void saveDistance(m)} />
       <TrimSheet
@@ -254,7 +255,21 @@ function RecordLine({ text }: { text: string }) {
   )
 }
 
-function BelowTheFold({ run, units, shoeName, onShoe, reprMessage, onSendToRepr }: { run: Run; units: Units; shoeName: string | null; onShoe: () => void; reprMessage: string | null; onSendToRepr: () => void }) {
+function BelowTheFold({
+  run,
+  units,
+  shoeName,
+  onShoe,
+  reprMessage,
+  onSendToRepr,
+}: {
+  run: Run
+  units: Units
+  shoeName: string | null
+  onShoe: () => void
+  reprMessage: string | null
+  onSendToRepr: () => void
+}) {
   const tone = useTone()
   const { palette } = useTheme()
   const rows = splitRows(run.splits, units)
@@ -285,7 +300,7 @@ function BelowTheFold({ run, units, shoeName, onShoe, reprMessage, onSendToRepr 
           ))}
         </View>
       ) : null}
-      <FactRow label="Shoe" value={shoeName ?? 'No shoe'} valueTone={shoeName ? 'ink' : 'ink3'} onPress={onShoe} />
+      <FactRow label="Shoe" value={shoeName ?? 'None'} valueTone={shoeName ? 'ink' : 'ink3'} onPress={onShoe} />
       {repr ? (
         <FactRow
           label="Repr"
@@ -307,53 +322,8 @@ function BelowTheFold({ run, units, shoeName, onShoe, reprMessage, onSendToRepr 
         />
       ) : null}
       {s.elevationGainM > 0 || s.elevationLossM > 0 ? <FactRow label="Climb" value={`+${s.elevationGainM} m · −${s.elevationLossM} m`} /> : null}
-      {s.caloriesKcal ? (
-        <FactRow
-          label="Energy"
-          value={
-            <View style={{ alignItems: 'flex-end' }}>
-              <Body size="secondary" tone="ink2">{`About ${Math.round(s.caloriesKcal).toLocaleString('en-US')} kcal, estimated`}</Body>
-              {s.calorieUsedDefaultWeight ? (
-                <Body size="secondary" tone="ink3">
-                  {`${s.calorieWeightKg} kg default`}
-                </Body>
-              ) : null}
-            </View>
-          }
-        />
-      ) : null}
+      {energyLine(s) ? <FactRow label="Energy" value={energyLine(s)} /> : null}
       <Hairline />
-    </View>
-  )
-}
-
-function RenameSheet({ visible, initial, onClose, onSave }: { visible: boolean; initial: string; onClose: () => void; onSave: (name: string) => void }) {
-  return (
-    <Sheet visible={visible} onClose={onClose} scroll={false}>
-      {visible ? <RenameForm initial={initial} onSave={onSave} /> : null}
-    </Sheet>
-  )
-}
-
-function RenameForm({ initial, onSave }: { initial: string; onSave: (name: string) => void }) {
-  const { palette } = useTheme()
-  const [text, setText] = useState(initial)
-  return (
-    <View>
-      <Label tone="ink3">Name this run</Label>
-      <TextInput
-        value={text}
-        onChangeText={setText}
-        autoFocus
-        maxLength={60}
-        returnKeyType="done"
-        onSubmitEditing={() => onSave(text)}
-        accessibilityLabel="Run name"
-        style={{ marginTop: 16, height: 56, fontFamily: fontFamily.wordMedium, fontSize: 28, color: palette.ink, borderBottomWidth: 1, borderBottomColor: palette.hair }}
-      />
-      <View style={{ marginTop: 24, alignItems: 'flex-start' }}>
-        <Pill label="Save name" inverted onPress={() => onSave(text)} />
-      </View>
     </View>
   )
 }
@@ -376,7 +346,12 @@ function ShoeSheet({ visible, shoes, current, onClose, onPick }: { visible: bool
 function ShoeRow({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {
   const { palette } = useTheme()
   return (
-    <Pressable accessibilityRole="radio" accessibilityState={{ selected: on }} onPress={onPress} style={{ minHeight: 56, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderTopWidth: 1, borderTopColor: palette.hair2 }}>
+    <Pressable
+      accessibilityRole="radio"
+      accessibilityState={{ selected: on }}
+      onPress={onPress}
+      style={{ minHeight: 56, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderTopWidth: 1, borderTopColor: palette.hair2 }}
+    >
       <Body strong={on}>{label}</Body>
       {on ? <Egg state="done" size={16} label={null} /> : null}
     </Pressable>
