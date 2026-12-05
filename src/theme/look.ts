@@ -2,7 +2,7 @@
 // Additional permission: see ADDITIONAL-PERMISSION.md
 
 /**
- * The Look setting (Flock decision 6C): true black is the default in every Flock app. Black, Paper (the off-white tokens) or Like phone
+ * The Look setting: true black is the default in every Flock app. Black, Paper (the off-white tokens) or Like phone
  * (follows the phone's light/dark). Stored on this phone in local_kv under `flock.look`. The screens read the colour scheme, so the Look is
  * applied by pinning the app colour scheme (applyLook.ts); "phone" releases the pin.
  */
